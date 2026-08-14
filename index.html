@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f8fc">
+<title>Уход · прототип для теста</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --ink:#17181c; --muted:#686b75; --canvas:#f7f8fc; --focus:#3157e8;
+  --soft:rgba(23,24,28,.06); --soft2:rgba(23,24,28,.05); --hair:rgba(23,24,28,.08);
+  --r:18px; --ease:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{
+  background:#eef1f8; color:var(--ink);
+  font:400 16px/1.375 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-synthesis:none;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+.shell{
+  display:flex; flex-direction:column;
+  width:100%; height:100dvh;
+  background:linear-gradient(150deg,#fff 0%,#f7f8fc 62%,#e8ecff 140%);
+  padding:max(20px,env(safe-area-inset-top)) 24px max(20px,env(safe-area-inset-bottom));
+  overflow:hidden;
+}
+.shell{position:relative}
+@media(min-width:680px){
+  body{display:grid;place-items:center;padding:24px}
+  .shell{width:430px;height:min(860px,calc(100dvh - 48px));border-radius:28px;
+    box-shadow:0 18px 50px rgba(23,24,28,.12);overflow:hidden}
+}
+
+.back{align-self:flex-start;min-height:44px;padding:8px 0;color:var(--muted);font-size:14px;font-weight:600}
+.content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px;
+  scrollbar-width:none;-ms-overflow-style:none}
+.content::-webkit-scrollbar{width:0;height:0;display:none}
+.content[data-more="true"]{
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent);
+}
+.actions{display:grid;gap:8px;padding-top:24px}
+
+h1{margin:0;font-size:24px;line-height:28px;font-weight:700;letter-spacing:-.02em;max-width:18ch}
+h1.big{font-size:28px;line-height:32px;max-width:12ch}
+.lead{margin:12px 0 0;color:var(--muted);font-size:16px;line-height:22px}
+.cap{color:var(--muted);font-size:14px;line-height:20px;font-weight:600}
+.small{color:var(--muted);font-size:14px;line-height:20px}
+
+.opts{display:grid;gap:8px;margin-top:24px}
+.opt{display:grid;gap:4px;width:100%;padding:16px;border-radius:var(--r);background:var(--soft);text-align:left;
+  transition:transform .14s var(--ease),background-color .14s ease,color .14s ease}
+.opt:active{transform:scale(.98)}
+.opt .t{font-size:16px;line-height:22px;font-weight:600}
+.opt .h{font-size:14px;line-height:20px;color:var(--muted)}
+.opt[aria-pressed="true"]{background:var(--ink);color:#fff}
+.opt[aria-pressed="true"] .h{color:rgba(255,255,255,.65)}
+.opt.add{background:none;padding:16px 0;font-weight:600;color:rgba(23,24,28,.7)}
+
+.field{margin-top:20px}
+.field label{display:block;margin-bottom:8px;color:var(--muted);font-size:14px;font-weight:600}
+.field textarea{width:100%;min-height:88px;padding:16px;border-radius:var(--r);background:var(--soft);
+  border:0;resize:none;font:inherit;color:var(--ink)}
+.field textarea::placeholder{color:rgba(23,24,28,.35)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{padding:11px 16px;border-radius:var(--r);background:var(--soft);font-size:14px;font-weight:600;color:rgba(23,24,28,.7)}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+.divider{margin-top:24px;padding-top:24px;border-top:1px solid var(--hair)}
+
+.btn{min-height:52px;padding:0 24px;border-radius:var(--r);font-weight:600;font-size:16px;
+  transition:transform .14s var(--ease),background-color .14s ease}
+.btn:active{transform:scale(.98)}
+.btn-primary{min-height:58px;background:var(--ink);color:#fff}
+.btn-secondary{background:none;color:rgba(23,24,28,.45)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+.hero{margin-top:24px;padding:20px;border-radius:var(--r);background:var(--ink);color:#fff}
+.hero .k{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;color:rgba(255,255,255,.55)}
+.hero .t{margin-top:10px;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.02em}
+.hero .h{margin-top:6px;font-size:14px;line-height:20px;color:rgba(255,255,255,.65)}
+.hero .go{margin-top:18px;width:100%;min-height:46px;border-radius:14px;background:#fff;color:var(--ink);font-weight:600}
+
+.search{margin-top:16px;padding:15px 16px;border-radius:var(--r);background:var(--soft);color:rgba(23,24,28,.35)}
+.card{border-radius:var(--r);background:var(--soft2);padding:0 16px}
+.row{display:flex;gap:12px;align-items:center;padding:16px 0;width:100%;text-align:left}
+.row + .row{border-top:1px solid var(--hair)}
+.row .c{flex:1;display:grid;gap:3px;min-width:0}
+.row .t{font-size:16px;line-height:22px;font-weight:600}
+.row .h{font-size:14px;line-height:20px;color:var(--muted)}
+.row .meta{font-size:14px;font-weight:600;color:rgba(23,24,28,.4)}
+.chev{width:20px;height:20px;flex:none;opacity:.4;transition:transform .18s var(--ease)}
+.chev.up{transform:rotate(180deg)}
+.chev.next{transform:rotate(90deg);opacity:.3}
+.thumb{width:64px;height:64px;flex:none;border-radius:12px;background:rgba(23,24,28,.12);
+  display:grid;place-items:center;font-size:12px;font-weight:600;color:rgba(23,24,28,.4)}
+.tag{display:inline-block;padding:3px 8px;border-radius:8px;background:rgba(23,24,28,.1);
+  font-size:12px;font-weight:600;color:rgba(23,24,28,.6)}
+.gh{display:flex;gap:12px;align-items:center;padding:6px 0;width:100%;text-align:left}
+.gh .t{flex:1;font-size:16px;font-weight:600}
+.gh .n{font-size:14px;font-weight:600;color:rgba(23,24,28,.4)}
+.sec{margin-top:32px}
+.sec > .cap{margin-bottom:10px}
+
+.cb{width:24px;height:24px;flex:none;border-radius:8px;background:rgba(23,24,28,.1);
+  display:grid;place-items:center;color:#fff;font-size:14px;font-weight:600}
+.cb.on{background:var(--ink)}
+.done .t{text-decoration:line-through}
+.done{opacity:.5}
+
+.player{margin-top:16px;height:214px;border-radius:var(--r);background:rgba(23,24,28,.85);
+  display:grid;place-items:center;align-content:center;gap:10px;color:#fff}
+.player .p{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.92)}
+.player .d{font-size:12px;font-weight:600;color:rgba(255,255,255,.7)}
+
+.sheet-wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end}
+.scrim{position:absolute;inset:0;background:rgba(23,24,28,.5)}
+.sheet{position:relative;background:var(--canvas);border-radius:28px 28px 0 0;padding:12px 24px 20px}
+.handle{width:40px;height:4px;border-radius:2px;background:rgba(23,24,28,.15);margin:0 auto 16px}
+.toast{position:absolute;left:24px;right:24px;bottom:20px;padding:14px 16px;border-radius:var(--r);
+  background:var(--ink);color:#fff;font-size:14px;display:flex;gap:12px;align-items:center}
+.toast button{color:#fff;font-weight:600;text-decoration:underline}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+</style>
+</head>
+<body>
+<div class="shell" id="app"></div>
+
+<script>
+/* ---------- состояние ---------- */
+const S = {
+  role:null, place:null, cause:null, note:'', when:null,
+  hard:[], situ:[], format:[], wantPlan:true, filters:{kind:[],area:[]}, onboarded:false,
+  tasks:{ t1:false, t2:false, t3:true },
+  hidden:[], open:{ move:true, hyg:false, doc:false, hid:false },
+  paused:false
+};
+const LOG=[]; const log=(a,b)=>LOG.push({t:Date.now(),a,b});
+window.__log=LOG;
+
+const REC={
+  move:{name:'Перемещение',items:[
+    {id:'r1',t:'Как поднять с кровати без вреда спине',m:'4 минуты',k:'Видео'},
+    {id:'r2',t:'Пояс для перемещения',m:'от 400 ₽ в месяц',k:'Аренда'}]},
+  hyg:{name:'Гигиена',items:[
+    {id:'r3',t:'Мытьё головы лежачему',m:'3 минуты',k:'Видео'},
+    {id:'r4',t:'Смена памперса вдвоём и одному',m:'5 минут',k:'Видео'},
+    {id:'r5',t:'Противопролежневый матрас',m:'от 1 200 ₽ в месяц',k:'Аренда'}]},
+  doc:{name:'Документы и льготы',items:[
+    {id:'r6',t:'С чего начать оформление инвалидности',m:'инструкция',k:'Текст'},
+    {id:'r7',t:'Что даёт ИПРА',m:'инструкция',k:'Текст'}]}
+};
+
+/* ---------- каркас ---------- */
+let stack=['intro'];
+const app=document.getElementById('app');
+const go=(v)=>{ log('go',v); stack.push(v); render(); };
+const back=()=>{ if(stack.length>1){ stack.pop(); render(); } };
+const now=()=>stack[stack.length-1];
+const el=(t,c,x)=>{const n=document.createElement(t); if(c)n.className=c; if(x!=null)n.textContent=x; return n;};
+// up=true — свёрнуто/развёрнуто, next=true — переход на другой экран
+function chevSvg(up,next){
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('class','chev'+(next?' next':(up?' up':'')));
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d','M6 15l6-6 6 6'); p.setAttribute('fill','none');
+  p.setAttribute('stroke','#17181c'); p.setAttribute('stroke-width','2');
+  p.setAttribute('stroke-linecap','round'); p.setAttribute('stroke-linejoin','round');
+  s.append(p); return s;
+}
+function btn(label,cls,fn,disabled){
+  const b=el('button',cls,label); b.type='button';
+  if(disabled) b.setAttribute('disabled','');
+  b.addEventListener('click',fn); return b;
+}
+function opt(o,sel,fn){
+  const b=el('button','opt'+(o.add?' add':'')); b.type='button';
+  b.setAttribute('aria-pressed',String(!!sel));
+  b.append(el('span','t',o.t)); if(o.h) b.append(el('span','h',o.h));
+  b.addEventListener('click',fn); return b;
+}
+function row(opts){
+  const r=el(opts.tag||'button','row'+(opts.done?' done':'')); if(r.tagName==='BUTTON') r.type='button';
+  if(opts.check!==undefined){ const c=el('div','cb'+(opts.check?' on':''),opts.check?'✓':''); r.append(c); }
+  if(opts.thumb){ r.append(el('div','thumb',opts.thumb)); }
+  const c=el('div','c'); c.append(el('div','t',opts.t));
+  if(opts.tagText||opts.h){
+    const line=el('div');
+    if(opts.tagText){ line.append(el('span','tag',opts.tagText)); line.append(document.createTextNode(' ')); }
+    if(opts.h){ const s=el('span','h',opts.h); s.style.display=opts.tagText?'inline':'block'; line.append(s); }
+    c.append(line);
+  }
+  r.append(c);
+  if(opts.meta) r.append(el('div','meta',opts.meta));
+  if(opts.chev) r.append(chevSvg(false,true));
+  if(opts.onClick) r.addEventListener('click',opts.onClick);
+  return r;
+}
+function screen(parts){
+  app.innerHTML='';
+  if(parts.back!==false) app.append(btn(parts.backLabel||'Назад','back',back));
+  const c=el('div','content'); parts.body(c); app.append(c);
+  if(parts.actions){ const a=el('div','actions'); parts.actions(a); app.append(a); }
+  if(parts.overlay) parts.overlay(app);
+  requestAnimationFrame(()=>{ c.dataset.more = (c.scrollHeight - c.clientHeight > 8) ? 'true':'false'; });
+}
+
+/* ---------- экраны онбординга ---------- */
+const V={};
+
+V.intro=()=>screen({back:false,body:c=>{
+  c.style.paddingTop='44px';
+  c.append(el('div','cap','Уход за близким'));
+  const h=el('h1','big','Давайте начнём'); h.style.marginTop='24px'; c.append(h);
+  c.append(el('p','lead','Несколько вопросов о вашей ситуации — дальше подберём инструкции и план под неё. Две минуты.'));
+},actions:a=>{
+  a.append(btn('Продолжить','btn btn-primary',()=>go('role')));
+  a.append(btn('Заполню позже','btn btn-secondary',()=>go('home')));
+}});
+
+V.role=()=>screen({body:c=>{
+  c.append(el('h1',null,'Как вы участвуете в уходе?'));
+  const o=el('div','opts'); c.append(o);
+  [['Помогаю регулярно','Каждый день или почти','place'],
+   ['Помогаю иногда на расстоянии','Приезжаю или созваниваюсь','place'],
+   ['Не ухаживаю, изучаю','Готовлюсь заранее','goal'],
+   ['Нужна помощь прямо сейчас',null,'fast']].forEach(([t,h,nx])=>{
+    o.append(opt({t,h},S.role===t,()=>{ S.role=t; log('role',t); go(nx); }));
+  });
+}});
+
+V.fast=()=>screen({body:c=>{
+  c.append(el('h1',null,'Что происходит сейчас?'));
+  const o=el('div','opts'); c.append(o);
+  [['Резко хуже или травма',null,'urgent'],
+   ['Не могу выполнить процедуру',null,'section:Инструкции по уходу'],
+   ['Срочно нужен человек','Сиделка, медсестра, перевозка','section:Службы и специалисты'],
+   ['Срочно нужно приспособление','Кровать, ходунки, матрас','section:Приспособления в аренду']]
+    .forEach(([t,h,nx])=>o.append(opt({t,h},false,()=>{ log('fast',t); openNext(nx); })));
+  o.append(opt({t:'Не понимаю, что делать',add:true},false,()=>{ log('fast','не понимаю'); openNext('section:Навигатор по ситуации'); }));
+}});
+
+V.urgent=()=>screen({body:c=>{
+  c.append(el('h1',null,'Звоните в скорую'));
+  c.append(el('p','lead','Приложение не оказывает медицинскую помощь и не заменяет врача.'));
+  const o=el('div','opts'); c.append(o);
+  [['Позвонить 103','Скорая медицинская помощь'],['Позвонить 112','Единый номер экстренных служб']]
+    .forEach(([t,h])=>{
+      const b=opt({t,h},true,()=>log('call',t)); o.append(b);
+    });
+},actions:a=>a.append(btn('Вернуться к вопросам','btn btn-secondary',back))});
+
+V.goal=()=>screen({body:c=>{
+  c.append(el('h1',null,'Что хотите найти?'));
+  const o=el('div','opts'); c.append(o);
+  [['Как ухаживать','Перемещение, гигиена, питание','section:Инструкции по уходу'],
+   ['Что подготовить заранее',null,'section:Подготовка к уходу'],
+   ['Какие приспособления пригодятся',null,'section:Приспособления в аренду'],
+   ['Где найти помощь и документы',null,'section:Службы и документы']]
+   .forEach(([t,h,nx])=>o.append(opt({t,h},false,()=>{ log('goal',t); openNext(nx); })));
+  o.append(opt({t:'Пока не знаю',add:true},false,()=>{ log('goal','не знаю'); go('home'); }));
+}});
+
+let sectionName='';
+V.section=()=>screen({body:c=>{
+  c.append(el('h1',null,sectionName));
+  c.append(el('p','lead','Раздел приложения. В прототипе показан заглушкой — содержимое не собирали.'));
+},actions:a=>a.append(btn('На главную','btn btn-primary',()=>go('home')))});
+function openNext(nx){
+  if(nx && nx.indexOf('section:')===0){ sectionName=nx.slice(8); go('section'); }
+  else go(nx);
+}
+
+const SITU=['Не хватает помощи другого человека','Физически тяжело','Проверить, всё ли делаю правильно',
+  'Сложно всё организовать','Освоить новые действия'];
+V.situation=()=>screen({body:c=>{
+  c.append(el('h1',null,'Что ближе к вашей ситуации?'));
+  c.append(el('p','lead','Можно выбрать несколько.'));
+  const o=el('div','opts'); c.append(o);
+  SITU.forEach(t=>o.append(opt({t},S.situ.includes(t),()=>{
+    S.situ.includes(t)?S.situ=S.situ.filter(x=>x!==t):S.situ.push(t);
+    log('situ',S.situ.join(', ')); render();
+  })));
+},actions:S.situ.length?a=>{ a.append(btn('Продолжить','btn btn-primary',()=>go('format'))); }:null});
+
+V.chat=()=>screen({body:c=>{
+  c.append(el('h1',null,'Помощь'));
+  c.append(el('p','lead','Отвечаем в течение часа. Не заменяет врача.'));
+  const th=el('div','sec');
+  const bubble=(text,mine)=>{
+    const w=el('div'); w.style.cssText='display:flex;margin-bottom:12px;'+(mine?'justify-content:flex-end':'');
+    const b=el('div',null,text);
+    b.style.cssText='max-width:300px;padding:14px 16px;border-radius:18px;font-size:16px;line-height:22px;'+
+      (mine?'background:#17181c;color:#fff':'background:rgba(23,24,28,.06)');
+    w.append(b); return w;
+  };
+  th.append(bubble('Не получается перевернуть маму одному. Что делать?',true));
+  th.append(bubble('Возьмите скользящую простыню — она снимает почти весь вес. Пришлю инструкцию и где взять в аренду.',false));
+  c.append(th);
+  const s=el('div','sec'); s.append(el('div','cap','Частые темы'));
+  const card=el('div','card');
+  ['Пролежни','Документы и льготы','Кормление'].forEach(t=>card.append(row({t,chev:true,onClick:()=>log('chat-topic',t)})));
+  s.append(card); c.append(s);
+},actions:a=>{
+  const f=el('div'); f.style.cssText='display:flex;gap:8px;align-items:center';
+  const i=el('div','search','Сообщение'); i.style.cssText+=';flex:1;margin-top:0';
+  const snd=el('div',null,'→'); snd.style.cssText='width:58px;height:58px;border-radius:18px;background:#17181c;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:600';
+  f.append(i,snd); a.append(f);
+}});
+
+V.menu=()=>screen({backLabel:'Закрыть',body:c=>{
+  c.append(el('h1',null,'Меню'));
+  const s=el('div','sec'); s.append(el('div','cap','Разделы'));
+  const card=el('div','card');
+  const done=Object.values(S.tasks).filter(Boolean).length;
+  card.append(row({t:'План действий',h:done+' из 3 шагов сделано',chev:true,onClick:()=>go('plan')}));
+  card.append(row({t:'Рекомендации',h:visible().length+' подобрано',chev:true,onClick:()=>go('recs')}));
+  card.append(row({t:'Ваши ответы',h:'Обновить ситуацию',chev:true,onClick:()=>go('summary')}));
+  s.append(card); c.append(s);
+  const s2=el('div','sec'); s2.append(el('div','cap','Аккаунт'));
+  const card2=el('div','card');
+  ['Профиль','Уведомления','Помощь'].forEach(t=>card2.append(row({t,chev:true,onClick:()=>{ if(t==='Помощь') go('chat'); }})));
+  s2.append(card2); c.append(s2);
+}});
+
+V.task=()=>screen({body:c=>{
+  c.append(el('h1',null,'Освоить безопасное перемещение'));
+  c.append(el('p','lead','Этап 1 · Первые дни'));
+  const s=el('div','sec'); s.append(el('div','cap','Как сделать'));
+  const card=el('div','card');
+  card.append(row({t:'Видео на 4 минуты',h:'Подъём с кровати вдвоём и одному',chev:true,onClick:()=>go('card')}));
+  card.append(row({t:'Памятка для печати',chev:true}));
+  s.append(card); c.append(s);
+  const s2=el('div','sec'); s2.append(el('div','cap','Напоминание'));
+  const card2=el('div','card');
+  card2.append(row({t:'Повторять',meta:'Каждый день'}));
+  card2.append(row({t:'Время',meta:'09:00'}));
+  s2.append(card2); c.append(s2);
+},actions:a=>{
+  a.append(btn(S.tasks.t1?'Снять отметку':'Отметить сделанным','btn btn-primary',()=>{
+    S.tasks.t1=!S.tasks.t1; log('task','t1 из карточки'); back();
+  }));
+  a.append(btn('Изменить шаг','btn btn-secondary',()=>go('step')));
+}});
+
+V.place=()=>screen({body:c=>{
+  c.append(el('h1',null,'Где сейчас человек?'));
+  const o=el('div','opts'); c.append(o);
+  [['Дома со мной',null],['Дома отдельно',null],
+   ['В учреждении','Больница, интернат, пансионат'],
+   ['Скоро вернётся домой','Выписка из больницы или реабилитации']].forEach(([t,h])=>{
+    o.append(opt({t,h},S.place===t,()=>{ S.place=t; log('place',t); go('cause'); }));
+  });
+}});
+
+const CAUSES=[
+  ['Заболевание или обострение','Какое заболевание'],
+  ['Операция, травма или выписка','Что произошло'],
+  ['Изменились память или поведение','Что именно изменилось'],
+  ['Стало сложнее справляться','С чем стало сложнее'],
+  ['Другая причина или пока не знаю','Опишите ситуацию']
+];
+V.cause=()=>screen({body:c=>{
+  c.append(el('h1',null,'Почему нужна помощь?'));
+  const o=el('div','opts'); c.append(o);
+  CAUSES.forEach(([t])=>o.append(opt({t},S.cause===t,()=>{ S.cause=t; log('cause',t); render(); })));
+  if(S.cause){
+    const ph=(CAUSES.find(x=>x[0]===S.cause)||[])[1]||'Опишите ситуацию';
+    const f=el('div','field');
+    const lb=el('label',null,ph+'. Необязательно.'); f.append(lb);
+    const ta=el('textarea'); ta.placeholder='Например: выписали после операции на бедре, ходит с ходунками';
+    ta.value=S.note; ta.addEventListener('input',e=>{S.note=e.target.value;}); f.append(ta); c.append(f);
+
+    const d=el('div','divider'); d.append(el('div','cap','Когда это произошло'));
+    const ch=el('div','chips');
+    ['До месяца','1–6 месяцев','Полгода–2 года','Больше 2 лет'].forEach(t=>{
+      const b=el('button','chip',t); b.type='button';
+      b.setAttribute('aria-pressed',String(S.when===t));
+      b.addEventListener('click',()=>{ S.when=t; log('when',t); render(); });
+      ch.append(b);
+    });
+    d.append(ch); c.append(d);
+  }
+},actions:S.cause?a=>{ a.append(btn('Продолжить','btn btn-primary',()=>go('hard'))); }:null});
+
+const HARD=[['Перемещение','Поднять, пересадить, повернуть'],['Гигиена','Мытьё, смена белья, пролежни'],
+  ['Память и поведение','Забывает, путается, тревожится'],['Питание','Кормление, диета, глотание'],
+  ['Назначения врача','Лекарства, процедуры, контроль']];
+V.hard=()=>screen({body:c=>{
+  c.append(el('h1',null,'Что вызывает трудности?'));
+  c.append(el('p','lead','Можно выбрать несколько.'));
+  const o=el('div','opts'); c.append(o);
+  HARD.forEach(([t,h])=>o.append(opt({t,h},S.hard.includes(t),()=>{
+    S.hard.includes(t)?S.hard=S.hard.filter(x=>x!==t):S.hard.push(t);
+    log('hard',S.hard.join(', ')); render();
+  })));
+  o.append(opt({t:'+  Впишу свою трудность',add:true},false,()=>log('hard','своё')));
+},actions:S.hard.length?a=>{ a.append(btn('Продолжить','btn btn-primary',()=>go('situation'))); }:null});
+
+const FORMAT=['Короткие видео','Пошаговые инструкции','Службы и специалисты','Документы и памятки','Приспособления в аренду'];
+V.format=()=>screen({body:c=>{
+  c.append(el('h1',null,'Что включить в подборку?'));
+  const o=el('div','opts'); c.append(o);
+  FORMAT.forEach(t=>o.append(opt({t},S.format.includes(t),()=>{
+    S.format.includes(t)?S.format=S.format.filter(x=>x!==t):S.format.push(t);
+    log('format',S.format.join(', ')); render();
+  })));
+  const d=el('div','divider');
+  const r=el('div'); r.style.display='flex'; r.style.gap='16px'; r.style.alignItems='center';
+  const cc=el('div'); cc.style.flex='1';
+  cc.append(el('div','t','Добавить план действий')); cc.querySelector('.t').style.fontWeight='600';
+  cc.append(el('div','small','Появится на главной, его можно изменить'));
+  const sw=el('button'); sw.type='button';
+  sw.style.cssText='width:52px;height:32px;border-radius:16px;flex:none;position:relative;transition:background .14s';
+  const knob=el('div'); knob.style.cssText='width:28px;height:28px;border-radius:50%;background:#fff;position:absolute;top:2px;transition:left .14s';
+  sw.append(knob);
+  const paint=()=>{ sw.style.background=S.wantPlan?'#17181c':'rgba(23,24,28,.15)'; knob.style.left=S.wantPlan?'22px':'2px'; };
+  paint();
+  sw.addEventListener('click',()=>{ S.wantPlan=!S.wantPlan; log('plan-toggle',String(S.wantPlan)); paint(); });
+  r.append(cc,sw); d.append(r); c.append(d);
+},actions:S.format.length?a=>{ a.append(btn('Завершить','btn btn-primary',()=>go('summary'))); }:null});
+
+V.summary=()=>screen({body:c=>{
+  c.append(el('h1',null,'Проверьте ответы'));
+  c.append(el('p','lead','Поправьте, если что-то не так.'));
+  const s=el('div','sec'); s.append(el('div','cap','Ваши ответы'));
+  const card=el('div','card');
+  const pairs=[['Участие в уходе',S.role,'role'],['Где человек',S.place,'place'],
+    ['Почему нужна помощь',S.cause,'cause'],['Когда это произошло',S.when||'не указано','cause'],
+    ['Трудности',S.hard.join(', ')||'не выбрано','hard'],
+    ['Подборка',S.format.join(', ')||'не выбрано','format']];
+  if(S.note) pairs.push(['Заметка',S.note,'cause']);
+  pairs.forEach(([q,a,to])=>{
+    const r=row({t:a||'—',h:null,onClick:()=>{ log('edit',q); stack.push(to); render(); },chev:true});
+    r.querySelector('.c').prepend(el('div','h',q));
+    card.append(r);
+  });
+  s.append(card); c.append(s);
+},actions:a=>{
+  a.append(btn(S.wantPlan?'Всё верно, к плану':'Всё верно','btn btn-primary',()=>{
+    S.onboarded=true; log('onboarded'); go(S.wantPlan?'plan':'home');
+  }));
+}});
+
+/* ---------- план ---------- */
+const STAGES=[
+  {n:'Этап 1 · Первые дни',tasks:[
+    {id:'t1',t:'Освоить безопасное перемещение',h:'Видео на 4 минуты'},
+    {id:'t2',t:'Проверить кожу на пролежни',h:'Каждый день, утром'}]},
+  {n:'Этап 2 · Документы',tasks:[
+    {id:'t3',t:'Оформить инвалидность',h:'Список документов и сроки'}]}
+];
+V.plan=()=>screen({body:c=>{
+  c.append(el('h1',null,'План на ближайшие дни'));
+  c.append(el('p','lead','Собрано по вашим ответам и памяткам НКО. Это не назначение врача.'));
+  if(S.paused){
+    const p=el('div','sec'); const cd=el('div','card');
+    cd.append(row({t:'План приостановлен',h:'Напоминания выключены',onClick:()=>{S.paused=false;log('resume');render();},meta:'Вернуть'}));
+    p.append(cd); c.append(p);
+  }
+  STAGES.forEach(st=>{
+    const done=st.tasks.filter(t=>S.tasks[t.id]).length;
+    const all=st.tasks.length;
+    const sec=el('div','sec');
+    const gh=el('button','gh'); gh.type='button';
+    const cb=el('div','cb'+(done===all?' on':''), done===all?'✓':(done?'–':''));
+    if(done&&done<all) cb.style.background='#17181c';
+    gh.append(cb); gh.append(el('div','t',st.n)); gh.append(el('div','n',done+' из '+all));
+    gh.addEventListener('click',()=>{ const v=!(done===all); st.tasks.forEach(t=>S.tasks[t.id]=v); log('stage',st.n+' '+v); render(); });
+    sec.append(gh);
+    const card=el('div','card'); card.style.marginTop='8px';
+    st.tasks.forEach(t=>{
+      // две отдельные цели: слева статус, остальная строка — правка
+      const wrap=el('div','row'+(S.tasks[t.id]?' done':''));
+      const cb=el('button','cb'+(S.tasks[t.id]?' on':''),S.tasks[t.id]?'✓':'');
+      cb.type='button'; cb.setAttribute('aria-label','Отметить сделанным');
+      cb.addEventListener('click',()=>{ S.tasks[t.id]=!S.tasks[t.id]; log('task',t.id); render(); });
+      const body=el('button'); body.type='button';
+      body.style.cssText='flex:1;display:flex;gap:12px;align-items:center;text-align:left;min-width:0';
+      const cc=el('div','c'); cc.append(el('div','t',t.t)); cc.append(el('div','h',t.h));
+      body.append(cc); body.append(chevSvg(false,true));
+      body.addEventListener('click',()=>go('task'));
+      wrap.append(cb,body); card.append(wrap);
+    });
+    sec.append(card); c.append(sec);
+  });
+  const add=el('div','sec'); add.append(opt({t:'+  Добавить свой шаг',add:true},false,()=>openSheet('newtask')));
+  c.append(add);
+},actions:a=>{
+  a.append(btn('Перейти на главную','btn btn-primary',()=>go('home')));
+  a.append(btn(S.paused?'Возобновить план':'Приостановить план','btn btn-secondary',()=>{
+    S.paused=!S.paused; log('pause',String(S.paused)); render();
+  }));
+}});
+
+V.step=()=>screen({body:c=>{
+  c.append(el('h1',null,'Изменить этот шаг'));
+  c.append(el('p','lead','Освоить безопасное перемещение'));
+  const s=el('div','sec'); const card=el('div','card');
+  [['Написать своими словами','Поправите формулировку сами'],
+   ['Выбрать из готовых','Покажем три других варианта'],
+   ['Перенести на другой день',null],
+   ['Убрать шаг',null]].forEach(([t,h])=>card.append(row({t,h,chev:true,onClick:()=>{log('step-action',t);back();}})));
+  s.append(card); c.append(s);
+},actions:a=>a.append(btn('Закрыть','btn btn-secondary',back))});
+
+/* ---------- главная ---------- */
+V.home=()=>screen({back:false,body:c=>{
+  const head=el('div'); head.style.cssText='display:flex;gap:12px;align-items:center';
+  const h=el('h1',null,'Здравствуйте'); h.style.flex='1'; head.append(h);
+  const mb=btn('Меню',null,()=>go('menu'));
+  mb.style.cssText='font-size:14px;font-weight:600;color:rgba(23,24,28,.55)';
+  head.append(mb); c.append(head);
+  c.append(el('div','search','Поиск по уходу и документам'));
+
+  // ---- главная без персонализации: онбординг не пройден ----
+  if(!S.onboarded){
+    const b=el('div','hero');
+    b.append(el('div','k','ЧТОБЫ ПОДОБРАТЬ'));
+    b.append(el('div','t','Расскажите о ситуации'));
+    b.append(el('div','h','Шесть вопросов, две минуты. Дальше подберём инструкции и план под ваш случай.'));
+    b.append(btn('Пройти опрос','go',()=>{ stack=['home','role']; log('start-onb'); render(); }));
+    c.append(b);
+    const s=el('div','sec');
+    s.append(el('div','cap','Полезное для вашей ситуации'));
+    const empty=el('div','card'); empty.style.padding='24px 20px'; empty.style.textAlign='center';
+    empty.append(el('div','t','Пока нечего рекомендовать'));
+    const p=el('div','small','Мы не знаем вашу ситуацию, поэтому подборка пустая.');
+    p.style.marginTop='6px'; empty.append(p);
+    s.append(empty); c.append(s);
+    const q=el('div','sec'); const qc=el('div','card');
+    qc.append(row({t:'Найти самому',h:'Поиск по инструкциям и документам',chev:true,onClick:()=>go('recs')}));
+    q.append(qc); c.append(q);
+    return;
+  }
+
+  const firstOpen=STAGES[0].tasks.find(t=>!S.tasks[t.id]);
+  if(!S.wantPlan){
+    const pc=el('div','card'); pc.style.marginTop='24px';
+    pc.append(row({t:'План действий не создан',h:'Соберём по вашим ответам за минуту',meta:'Создать',
+      onClick:()=>{ S.wantPlan=true; log('create-plan'); render(); }}));
+    c.append(pc);
+  }
+  if(S.wantPlan && firstOpen && !S.paused){
+    const h=el('div','hero');
+    h.append(el('div','k','СЕГОДНЯ'));
+    h.append(el('div','t',firstOpen.t));
+    h.append(el('div','h','Поднять и повернуть, не сорвав спину'));
+    const g=btn('Смотреть · 4 минуты','go',()=>go('card')); h.append(g);
+    c.append(h);
+    const done=Object.values(S.tasks).filter(Boolean).length;
+    const pr=el('div','card'); pr.style.marginTop='12px';
+    pr.append(row({t:'Весь план',h:done+' из 3 шагов сделано',chev:true,onClick:()=>go('plan')}));
+    c.append(pr);
+  }
+  const sec=el('div','sec');
+  sec.append(el('div','cap','Полезное для вашей ситуации'));
+  const why=el('div','small', S.note ? 'Вы писали: '+S.note.slice(0,60) : 'Вы отметили: '+(S.hard[0]||'перемещение').toLowerCase());
+  why.style.marginBottom='12px'; sec.append(why);
+  visible().slice(0,2).forEach(it=>{
+    const card=el('div','card'); card.style.marginBottom='10px';
+    card.append(row({thumb:it.k==='Видео'?'видео':'фото',t:it.t,tagText:it.k,h:it.m,onClick:()=>go('card')}));
+    sec.append(card);
+  });
+  sec.append(opt({t:'Ещё рекомендации',add:true},false,()=>go('recs')));
+  c.append(sec);
+  const q=el('div','sec'); const qc=el('div','card');
+  qc.append(row({t:'Ситуация изменилась',h:'Обновим план и подборку',chev:true,onClick:()=>{stack=['intro','role'];render();}}));
+  q.append(qc); c.append(q);
+}});
+
+/* ---------- рекомендации ---------- */
+function visible(){
+  return Object.values(REC).flatMap(g=>g.items).filter(i=>!S.hidden.includes(i.id));
+}
+let toast=null;
+V.recs=()=>screen({body:c=>{
+  const head=el('div'); head.style.cssText='display:flex;gap:12px;align-items:flex-start';
+  const ht=el('h1',null,'Рекомендации'); ht.style.flex='1'; head.append(ht);
+  const fl=btn('Фильтры',null,()=>openSheet('filters'));
+  fl.style.cssText='font-size:14px;font-weight:600;color:rgba(23,24,28,.55);padding-top:6px';
+  head.append(fl); c.append(head);
+  c.append(el('p','lead','Подобрано по вашим ответам. Ненужное можно убрать — список пересоберётся.'));
+  Object.entries(REC).forEach(([key,g])=>{
+    const items=g.items.filter(i=>!S.hidden.includes(i.id));
+    const sec=el('div','sec');
+    const gh=el('button','gh'); gh.type='button';
+    gh.append(el('div','t',g.name)); gh.append(el('div','n',String(items.length)));
+    gh.append(chevSvg(!!S.open[key]));
+    gh.addEventListener('click',()=>{ S.open[key]=!S.open[key]; log('group',g.name+' '+S.open[key]); render(); });
+    sec.append(gh);
+    if(S.open[key] && items.length){
+      const card=el('div','card'); card.style.marginTop='8px';
+      items.forEach(it=>{
+        // две отдельные цели в строке: открыть карточку и убрать из подборки
+        const wrap=el('div','row');
+        const body=el('button'); body.type='button';
+        body.style.cssText='flex:1;display:flex;gap:12px;align-items:center;text-align:left;min-width:0';
+        body.append(el('div','thumb',it.k==='Видео'?'видео':'фото'));
+        const cc=el('div','c'); cc.append(el('div','t',it.t));
+        const line=el('div'); line.append(el('span','tag',it.k));
+        line.append(document.createTextNode(' '));
+        const hs=el('span','h',it.m); hs.style.display='inline'; line.append(hs);
+        cc.append(line); body.append(cc);
+        body.addEventListener('click',()=>go('card'));
+        const no=el('button',null,'Не про меня'); no.type='button';
+        no.style.cssText='font-size:14px;font-weight:600;color:rgba(23,24,28,.4);flex:none';
+        no.addEventListener('click',()=>openSheet('why',it.id));
+        wrap.append(body,no); card.append(wrap);
+      });
+      sec.append(card);
+    }
+    c.append(sec);
+  });
+  const hid=el('div','sec');
+  const gh=el('button','gh'); gh.type='button';
+  gh.append(el('div','t','Скрытые вами')); gh.append(el('div','n',String(S.hidden.length)));
+  gh.append(chevSvg(!!S.open.hid));
+  gh.addEventListener('click',()=>{S.open.hid=!S.open.hid;render();});
+  hid.append(gh);
+  if(S.open.hid && S.hidden.length){
+    const card=el('div','card'); card.style.marginTop='8px';
+    Object.values(REC).flatMap(g=>g.items).filter(i=>S.hidden.includes(i.id)).forEach(it=>{
+      card.append(row({t:it.t,h:'убрано вами',meta:'Вернуть',
+        onClick:()=>{ S.hidden=S.hidden.filter(x=>x!==it.id); log('unhide',it.id); render(); }}));
+    });
+    hid.append(card);
+  }
+  c.append(hid);
+},overlay:root=>{
+  if(!toast) return;
+  const t=el('div','toast'); t.append(el('span',null,'Убрали. Подборка пересобрана.'));
+  const u=btn('Вернуть',null,()=>{ S.hidden=S.hidden.filter(x=>x!==toast); toast=null; log('undo'); render(); });
+  t.append(u); root.append(t);
+}});
+function doHide(id){ if(!id) return; S.hidden.push(id); toast=id; log('hide',id);
+  setTimeout(()=>{ if(toast===id){ toast=null; if(now()==='recs') render(); } },4000); }
+
+V.card=()=>screen({body:c=>{
+  const p=el('div','player'); p.append(el('div','p')); p.append(el('div','d','4:12 · можно без звука')); c.append(p);
+  const h=el('h1',null,'Как поднять с кровати без вреда спине'); h.style.marginTop='18px'; c.append(h);
+  c.append(el('p','lead','Для одного помощника. Взято из руководства хосписа.'));
+  const s1=el('div','sec'); s1.append(el('div','cap','Что понадобится'));
+  const c1=el('div','card');
+  c1.append(row({t:'Пояс для перемещения',h:'от 400 ₽ в месяц · цену ставит партнёр',chev:true}));
+  c1.append(row({t:'Или скрученная простыня',h:'бесплатно, если пояса нет'}));
+  c1.append(row({t:'Второй человек',h:'если вес больше вашего'}));
+  s1.append(c1); c.append(s1);
+  const s2=el('div','sec'); s2.append(el('div','cap','Если не получается'));
+  const c2=el('div','card');
+  c2.append(row({t:'Частые вопросы',chev:true}));
+  c2.append(row({t:'Написать в поддержку',h:'Отвечаем в течение часа',chev:true,onClick:()=>go('chat')}));
+  s2.append(c2); c.append(s2);
+},actions:a=>a.append(btn('Не про меня, скрыть','btn btn-secondary',back))});
+
+/* ---------- шиты поверх текущего экрана ---------- */
+let sheetName=null, sheetCtx=null;
+const openSheet=(n,ctx)=>{ sheetName=n; sheetCtx=ctx||null; log('sheet',n); render(); };
+const closeSheet=()=>{ sheetName=null; sheetCtx=null; render(); };
+const SH={};
+
+SH.filters=(sh)=>{
+  sh.append(el('h1',null,'Фильтры'));
+  const mk=(title,items,key)=>{
+    const s=el('div','sec'); s.append(el('div','cap',title));
+    const card=el('div','card');
+    items.forEach(t=>{
+      const on=S.filters[key].includes(t);
+      const r=el('div','row');
+      const cb=el('button','cb'+(on?' on':''),on?'✓':''); cb.type='button';
+      cb.addEventListener('click',()=>{
+        S.filters[key].includes(t)?S.filters[key]=S.filters[key].filter(x=>x!==t):S.filters[key].push(t);
+        log('filter',key+':'+t); render();
+      });
+      const c=el('div','c'); c.append(el('div','t',t));
+      r.append(cb,c); card.append(r);
+    });
+    s.append(card); return s;
+  };
+  sh.append(mk('Тип',['Видео','Аренда','Текст'],'kind'));
+  sh.append(mk('Сфера ухода',['Перемещение','Гигиена','Документы и льготы'],'area'));
+  const a=el('div','actions');
+  a.append(btn('Показать '+visible().length+' рекомендаций','btn btn-primary',closeSheet));
+  a.append(btn('Сбросить','btn btn-secondary',()=>{ S.filters={kind:[],area:[]}; log('filters-reset'); render(); }));
+  sh.append(a);
+};
+
+SH.why=(sh)=>{
+  sh.append(el('h1',null,'Почему не подошло?'));
+  sh.append(el('p','lead','Ответ не обязателен, но поможет подбирать точнее.'));
+  const s=el('div','sec'); const card=el('div','card');
+  ['Уже сделал это','Не подходит нашей ситуации','Слишком дорого'].forEach(t=>{
+    card.append(row({t,onClick:()=>{ log('why',t); doHide(sheetCtx); closeSheet(); }}));
+  });
+  s.append(card); sh.append(s);
+  sh.append(opt({t:'+  Впишу своё',add:true},false,()=>log('why','своё')));
+  const a=el('div','actions');
+  a.append(btn('Скрыть без ответа','btn btn-secondary',()=>{ log('why','без ответа'); doHide(sheetCtx); closeSheet(); }));
+  sh.append(a);
+};
+
+SH.newtask=(sh)=>{
+  sh.append(el('h1',null,'Новая задача'));
+  const f=el('div','field');
+  f.append(el('label',null,'Что нужно сделать'));
+  const ta=el('textarea'); ta.placeholder='Например: купить противопролежневый матрас'; f.append(ta); sh.append(f);
+  const s=el('div','sec'); const card=el('div','card');
+  card.append(row({t:'Добавить в этап',meta:'Первые дни'}));
+  card.append(row({t:'Срок',meta:'Завтра'}));
+  card.append(row({t:'Повторять',meta:'Не повторять'}));
+  s.append(card); sh.append(s);
+  const a=el('div','actions');
+  a.append(btn('Сохранить','btn btn-primary',()=>{ log('newtask','сохранена'); closeSheet(); }));
+  a.append(btn('Отмена','btn btn-secondary',closeSheet));
+  sh.append(a);
+};
+
+function render(){
+  (V[now()]||V.intro)();
+  if(sheetName && SH[sheetName]){
+    const wrap=el('div','sheet-wrap');
+    const scrim=el('div','scrim'); scrim.addEventListener('click',closeSheet);
+    const sh=el('div','sheet'); sh.append(el('div','handle'));
+    wrap.append(scrim,sh); app.append(wrap);
+    SH[sheetName](sh);
+  }
+}
+render();
+</script>
+</body>
+</html>
