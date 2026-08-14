@@ -570,23 +570,42 @@ V.home=()=>screen({back:false,body:c=>{
     return;
   }
 
-  const firstOpen=STAGES[0].tasks.find(t=>!S.tasks[t.id]);
+  const allTasks=STAGES.flatMap((st,i)=> i===0 ? st.tasks.concat(S.custom) : st.tasks);
+  const allDone=allTasks.length>0 && allTasks.every(t=>S.tasks[t.id]);
+  const firstOpen=STAGES[0].tasks.concat(S.custom).find(t=>!S.tasks[t.id])
+    || STAGES.flatMap(st=>st.tasks).find(t=>!S.tasks[t.id]);
   if(!S.wantPlan){
     const pc=el('div','card'); pc.style.marginTop='24px';
     pc.append(row({t:'План действий не создан',h:'Соберём по вашим ответам за минуту',meta:'Создать',
       onClick:()=>{ S.wantPlan=true; log('create-plan'); render(); }}));
     c.append(pc);
   }
-  if(S.wantPlan && firstOpen && !S.paused){
+  if(S.wantPlan && allDone && !S.paused){
+    const h=el('div','hero');
+    h.append(el('div','k','ПЛАН ВЫПОЛНЕН'));
+    h.append(el('div','t','Что происходит сейчас?'));
+    h.append(el('div','h','Расскажите, что изменилось за это время — соберём следующие шаги под новую ситуацию.'));
+    h.append(btn('Обновить ответы','go',()=>{
+      S.snapshot=JSON.parse(JSON.stringify({role:S.role,place:S.place,cause:S.cause,note:S.note,
+        when:S.when,hard:S.hard,own:S.own,situ:S.situ,format:S.format}));
+      log('repeat-from-done'); stack=['home','role']; render();
+    }));
+    c.append(h);
+    const pr=el('div','card'); pr.style.marginTop='12px';
+    pr.append(row({t:'Выполненный план',h:allTasks.length+' из '+allTasks.length+' шагов сделано',chev:true,
+      onClick:()=>go('plan')}));
+    c.append(pr);
+  }
+  if(S.wantPlan && firstOpen && !allDone && !S.paused){
     const h=el('div','hero');
     h.append(el('div','k','СЕГОДНЯ'));
     h.append(el('div','t',firstOpen.t));
     h.append(el('div','h','Поднять и повернуть, не сорвав спину'));
     const g=btn('Смотреть · 4 минуты','go',()=>go('card')); h.append(g);
     c.append(h);
-    const done=Object.values(S.tasks).filter(Boolean).length;
+    const done=allTasks.filter(t=>S.tasks[t.id]).length;
     const pr=el('div','card'); pr.style.marginTop='12px';
-    pr.append(row({t:'Весь план',h:done+' из 3 шагов сделано',chev:true,onClick:()=>go('plan')}));
+    pr.append(row({t:'Весь план',h:done+' из '+allTasks.length+' шагов сделано',chev:true,onClick:()=>go('plan')}));
     c.append(pr);
   }
   const sec=el('div','sec');
@@ -600,6 +619,7 @@ V.home=()=>screen({back:false,body:c=>{
   });
   sec.append(opt({t:'Ещё рекомендации',add:true},false,()=>go('recs')));
   c.append(sec);
+  if(allDone && S.wantPlan) return;
   const q=el('div','sec'); const qc=el('div','card');
   qc.append(row({t:'Ситуация изменилась',h:'Обновим план и подборку',chev:true,onClick:()=>{
     S.snapshot=JSON.parse(JSON.stringify({role:S.role,place:S.place,cause:S.cause,note:S.note,
