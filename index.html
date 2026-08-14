@@ -66,8 +66,9 @@ h1.big{font-size:28px;line-height:32px;max-width:12ch}
 .field textarea{width:100%;min-height:88px;padding:16px;border-radius:var(--r);background:var(--soft);
   border:0;resize:none;font:inherit;color:var(--ink)}
 .field textarea::placeholder{color:rgba(23,24,28,.35)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chip{padding:11px 16px;border-radius:var(--r);background:var(--soft);font-size:14px;font-weight:600;color:rgba(23,24,28,.7)}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.chip{padding:13px 12px;border-radius:var(--r);background:var(--soft);font-size:14px;font-weight:600;
+  color:rgba(23,24,28,.7);text-align:center}
 .chip[aria-pressed="true"]{background:var(--ink);color:#fff}
 .divider{margin-top:24px;padding-top:24px;border-top:1px solid var(--hair)}
 
@@ -133,7 +134,7 @@ h1.big{font-size:28px;line-height:32px;max-width:12ch}
 /* ---------- состояние ---------- */
 const S = {
   role:null, place:null, cause:null, note:'', when:null,
-  hard:[], situ:[], format:[], wantPlan:true, filters:{kind:[],area:[]}, onboarded:false,
+  hard:[], own:'', ownOpen:false, situ:[], format:[], wantPlan:true, filters:{kind:[],area:[]}, onboarded:false,
   tasks:{ t1:false, t2:false, t3:true },
   hidden:[], open:{ move:true, hyg:false, doc:false, hid:false },
   paused:false
@@ -368,12 +369,8 @@ V.cause=()=>screen({body:c=>{
   const o=el('div','opts'); c.append(o);
   CAUSES.forEach(([t])=>o.append(opt({t},S.cause===t,()=>{ S.cause=t; log('cause',t); render(); })));
   if(S.cause){
-    const ph=(CAUSES.find(x=>x[0]===S.cause)||[])[1]||'Опишите ситуацию';
-    const f=el('div','field');
-    const lb=el('label',null,ph+'. Необязательно.'); f.append(lb);
-    const ta=el('textarea'); ta.placeholder='Например: выписали после операции на бедре, ходит с ходунками';
-    ta.value=S.note; ta.addEventListener('input',e=>{S.note=e.target.value;}); f.append(ta); c.append(f);
-
+    // сначала короткий блок с датой, потом длинное поле — чтобы срез снизу
+    // приходился на поле, а не на контрол
     const d=el('div','divider'); d.append(el('div','cap','Когда это произошло'));
     const ch=el('div','chips');
     ['До месяца','1–6 месяцев','Полгода–2 года','Больше 2 лет'].forEach(t=>{
@@ -383,6 +380,12 @@ V.cause=()=>screen({body:c=>{
       ch.append(b);
     });
     d.append(ch); c.append(d);
+
+    const ph=(CAUSES.find(x=>x[0]===S.cause)||[])[1]||'Опишите ситуацию';
+    const f=el('div','field');
+    const lb=el('label',null,ph+'. Необязательно.'); f.append(lb);
+    const ta=el('textarea'); ta.placeholder='Например: выписали после операции на бедре, ходит с ходунками';
+    ta.value=S.note; ta.addEventListener('input',e=>{S.note=e.target.value;}); f.append(ta); c.append(f);
   }
 },actions:S.cause?a=>{ a.append(btn('Продолжить','btn btn-primary',()=>go('hard'))); }:null});
 
@@ -397,8 +400,18 @@ V.hard=()=>screen({body:c=>{
     S.hard.includes(t)?S.hard=S.hard.filter(x=>x!==t):S.hard.push(t);
     log('hard',S.hard.join(', ')); render();
   })));
-  o.append(opt({t:'+  Впишу свою трудность',add:true},false,()=>log('hard','своё')));
-},actions:S.hard.length?a=>{ a.append(btn('Продолжить','btn btn-primary',()=>go('situation'))); }:null});
+  o.append(opt({t:S.ownOpen?'Своя трудность':'+  Впишу свою трудность',add:true},false,()=>{
+    S.ownOpen=!S.ownOpen; log('hard','своё '+S.ownOpen); render();
+  }));
+  if(S.ownOpen){
+    const f=el('div','field'); f.style.marginTop='4px';
+    f.append(el('label',null,'Что именно тяжело. Своими словами.'));
+    const ta=el('textarea'); ta.placeholder='Например: не могу одна пересадить в коляску';
+    ta.value=S.own; ta.addEventListener('input',e=>{ S.own=e.target.value; });
+    ta.addEventListener('blur',()=>render());
+    f.append(ta); c.append(f);
+  }
+},actions:(S.hard.length||S.own.trim())?a=>{ a.append(btn('Продолжить','btn btn-primary',()=>go('situation'))); }:null});
 
 const FORMAT=['Короткие видео','Пошаговые инструкции','Службы и специалисты','Документы и памятки','Приспособления в аренду'];
 V.format=()=>screen({body:c=>{
@@ -430,7 +443,7 @@ V.summary=()=>screen({body:c=>{
   const card=el('div','card');
   const pairs=[['Участие в уходе',S.role,'role'],['Где человек',S.place,'place'],
     ['Почему нужна помощь',S.cause,'cause'],['Когда это произошло',S.when||'не указано','cause'],
-    ['Трудности',S.hard.join(', ')||'не выбрано','hard'],
+    ['Трудности',[S.hard.join(', '),S.own.trim()].filter(Boolean).join(', ')||'не выбрано','hard'],
     ['Подборка',S.format.join(', ')||'не выбрано','format']];
   if(S.note) pairs.push(['Заметка',S.note,'cause']);
   pairs.forEach(([q,a,to])=>{
