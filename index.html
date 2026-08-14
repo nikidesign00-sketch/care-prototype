@@ -136,7 +136,7 @@ const S = {
   role:null, place:null, cause:null, note:'', when:null,
   hard:[], own:'', ownOpen:false, situ:[], format:[], wantPlan:true, filters:{kind:[],area:[]}, onboarded:false,
   tasks:{ t1:false, t2:false, t3:true },
-  hidden:[], open:{ move:true, hyg:false, doc:false, hid:false },
+  hidden:[], custom:[], open:{ move:true, hyg:false, doc:false, hid:false },
   paused:false
 };
 const LOG=[]; const log=(a,b)=>LOG.push({t:Date.now(),a,b});
@@ -250,7 +250,8 @@ V.urgent=()=>screen({body:c=>{
   const o=el('div','opts'); c.append(o);
   [['Позвонить 103','Скорая медицинская помощь'],['Позвонить 112','Единый номер экстренных служб']]
     .forEach(([t,h])=>{
-      const b=opt({t,h},true,()=>log('call',t)); o.append(b);
+      const b=opt({t,h},true,()=>stub('Отсюда начнётся звонок'));
+      b.removeAttribute('aria-pressed'); o.append(b);
     });
 },actions:a=>a.append(btn('Вернуться к вопросам','btn btn-secondary',back))});
 
@@ -303,12 +304,15 @@ V.chat=()=>screen({body:c=>{
   c.append(th);
   const s=el('div','sec'); s.append(el('div','cap','Частые темы'));
   const card=el('div','card');
-  ['Пролежни','Документы и льготы','Кормление'].forEach(t=>card.append(row({t,chev:true,onClick:()=>log('chat-topic',t)})));
+  ['Пролежни','Документы и льготы','Кормление'].forEach(t=>card.append(row({t,chev:true,onClick:()=>stub('Тема «'+t+'» не собрана')})));
   s.append(card); c.append(s);
 },actions:a=>{
   const f=el('div'); f.style.cssText='display:flex;gap:8px;align-items:center';
-  const i=el('div','search','Сообщение'); i.style.cssText+=';flex:1;margin-top:0';
-  const snd=el('div',null,'→'); snd.style.cssText='width:58px;height:58px;border-radius:18px;background:#17181c;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:600';
+  const i=el('button','search','Сообщение'); i.type='button'; i.style.cssText+=';flex:1;margin-top:0;text-align:left';
+  i.addEventListener('click',()=>stub('Ввод сообщения в прототипе не собран'));
+  const snd=el('button',null,'→'); snd.type='button';
+  snd.style.cssText='width:58px;height:58px;border-radius:18px;background:#17181c;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:600';
+  snd.addEventListener('click',()=>stub('Отправка в прототипе не собрана'));
   f.append(i,snd); a.append(f);
 }});
 
@@ -323,7 +327,8 @@ V.menu=()=>screen({backLabel:'Закрыть',body:c=>{
   s.append(card); c.append(s);
   const s2=el('div','sec'); s2.append(el('div','cap','Аккаунт'));
   const card2=el('div','card');
-  ['Профиль','Уведомления','Помощь'].forEach(t=>card2.append(row({t,chev:true,onClick:()=>{ if(t==='Помощь') go('chat'); }})));
+  ['Профиль','Уведомления','Помощь'].forEach(t=>card2.append(row({t,chev:true,
+    onClick:()=>{ t==='Помощь' ? go('chat') : stub('Раздел «'+t+'» не собран'); }})));
   s2.append(card2); c.append(s2);
 }});
 
@@ -333,12 +338,12 @@ V.task=()=>screen({body:c=>{
   const s=el('div','sec'); s.append(el('div','cap','Как сделать'));
   const card=el('div','card');
   card.append(row({t:'Видео на 4 минуты',h:'Подъём с кровати вдвоём и одному',chev:true,onClick:()=>go('card')}));
-  card.append(row({t:'Памятка для печати',chev:true}));
+  card.append(row({t:'Памятка для печати',chev:true,onClick:()=>stub('Памятка не собрана')}));
   s.append(card); c.append(s);
   const s2=el('div','sec'); s2.append(el('div','cap','Напоминание'));
   const card2=el('div','card');
-  card2.append(row({t:'Повторять',meta:'Каждый день'}));
-  card2.append(row({t:'Время',meta:'09:00'}));
+  card2.append(row({t:'Повторять',meta:'Каждый день',onClick:()=>stub('Выбор регулярности не собран')}));
+  card2.append(row({t:'Время',meta:'09:00',onClick:()=>stub('Выбор времени не собран')}));
   s2.append(card2); c.append(s2);
 },actions:a=>{
   a.append(btn(S.tasks.t1?'Снять отметку':'Отметить сделанным','btn btn-primary',()=>{
@@ -474,18 +479,19 @@ V.plan=()=>screen({body:c=>{
     cd.append(row({t:'План приостановлен',h:'Напоминания выключены',onClick:()=>{S.paused=false;log('resume');render();},meta:'Вернуть'}));
     p.append(cd); c.append(p);
   }
-  STAGES.forEach(st=>{
-    const done=st.tasks.filter(t=>S.tasks[t.id]).length;
-    const all=st.tasks.length;
+  STAGES.forEach((st,si)=>{
+    const list = si===0 ? st.tasks.concat(S.custom) : st.tasks;
+    const done=list.filter(t=>S.tasks[t.id]).length;
+    const all=list.length;
     const sec=el('div','sec');
     const gh=el('button','gh'); gh.type='button';
     const cb=el('div','cb'+(done===all?' on':''), done===all?'✓':(done?'–':''));
     if(done&&done<all) cb.style.background='#17181c';
     gh.append(cb); gh.append(el('div','t',st.n)); gh.append(el('div','n',done+' из '+all));
-    gh.addEventListener('click',()=>{ const v=!(done===all); st.tasks.forEach(t=>S.tasks[t.id]=v); log('stage',st.n+' '+v); render(); });
+    gh.addEventListener('click',()=>{ const v=!(done===all); list.forEach(t=>S.tasks[t.id]=v); log('stage',st.n+' '+v); render(); });
     sec.append(gh);
     const card=el('div','card'); card.style.marginTop='8px';
-    st.tasks.forEach(t=>{
+    list.forEach(t=>{
       // две отдельные цели: слева статус, остальная строка — правка
       const wrap=el('div','row'+(S.tasks[t.id]?' done':''));
       const cb=el('button','cb'+(S.tasks[t.id]?' on':''),S.tasks[t.id]?'✓':'');
@@ -527,7 +533,10 @@ V.home=()=>screen({back:false,body:c=>{
   const mb=btn('Меню',null,()=>go('menu'));
   mb.style.cssText='font-size:14px;font-weight:600;color:rgba(23,24,28,.55)';
   head.append(mb); c.append(head);
-  c.append(el('div','search','Поиск по уходу и документам'));
+  const sb=el('button','search','Поиск по уходу и документам'); sb.type='button';
+  sb.style.textAlign='left'; sb.style.width='100%';
+  sb.addEventListener('click',()=>stub('Поиск в прототипе не собран'));
+  c.append(sb);
 
   // ---- главная без персонализации: онбординг не пройден ----
   if(!S.onboarded){
@@ -658,13 +667,13 @@ V.card=()=>screen({body:c=>{
   c.append(el('p','lead','Для одного помощника. Взято из руководства хосписа.'));
   const s1=el('div','sec'); s1.append(el('div','cap','Что понадобится'));
   const c1=el('div','card');
-  c1.append(row({t:'Пояс для перемещения',h:'от 400 ₽ в месяц · цену ставит партнёр',chev:true}));
+  c1.append(row({t:'Пояс для перемещения',h:'от 400 ₽ в месяц · цену ставит партнёр',chev:true,onClick:()=>stub('Экран аренды не собран')}));
   c1.append(row({t:'Или скрученная простыня',h:'бесплатно, если пояса нет'}));
   c1.append(row({t:'Второй человек',h:'если вес больше вашего'}));
   s1.append(c1); c.append(s1);
   const s2=el('div','sec'); s2.append(el('div','cap','Если не получается'));
   const c2=el('div','card');
-  c2.append(row({t:'Частые вопросы',chev:true}));
+  c2.append(row({t:'Частые вопросы',chev:true,onClick:()=>stub('Раздел вопросов не собран')}));
   c2.append(row({t:'Написать в поддержку',h:'Отвечаем в течение часа',chev:true,onClick:()=>go('chat')}));
   s2.append(c2); c.append(s2);
 },actions:a=>a.append(btn('Не про меня, скрыть','btn btn-secondary',back))});
@@ -721,18 +730,36 @@ SH.newtask=(sh)=>{
   f.append(el('label',null,'Что нужно сделать'));
   const ta=el('textarea'); ta.placeholder='Например: купить противопролежневый матрас'; f.append(ta); sh.append(f);
   const s=el('div','sec'); const card=el('div','card');
-  card.append(row({t:'Добавить в этап',meta:'Первые дни'}));
-  card.append(row({t:'Срок',meta:'Завтра'}));
-  card.append(row({t:'Повторять',meta:'Не повторять'}));
+  card.append(row({t:'Добавить в этап',meta:'Первые дни',onClick:()=>stub('Выбор этапа не собран')}));
+  card.append(row({t:'Срок',meta:'Завтра',onClick:()=>stub('Выбор срока не собран')}));
+  card.append(row({t:'Повторять',meta:'Не повторять',onClick:()=>stub('Выбор регулярности не собран')}));
   s.append(card); sh.append(s);
   const a=el('div','actions');
-  a.append(btn('Сохранить','btn btn-primary',()=>{ log('newtask','сохранена'); closeSheet(); }));
+  a.append(btn('Сохранить','btn btn-primary',()=>{
+    const v=ta.value.trim();
+    if(!v){ stub('Напишите, что нужно сделать'); return; }
+    const id='c'+(S.custom.length+1);
+    S.custom.push({id,t:v,h:'Ваш шаг · срок завтра'}); S.tasks[id]=false;
+    log('newtask',v); sheetName=null; sheetCtx=null; stub('Шаг добавлен в этап «Первые дни»');
+  }));
   a.append(btn('Отмена','btn btn-secondary',closeSheet));
   sh.append(a);
 };
 
+// любой элемент, за которым нет экрана, честно говорит об этом, а не молчит
+let flash=null, flashTimer=null;
+function stub(text){
+  flash=text||'В прототипе этот экран не собран';
+  log('stub',flash); clearTimeout(flashTimer);
+  flashTimer=setTimeout(()=>{ flash=null; render(); },2200);
+  render();
+}
 function render(){
   (V[now()]||V.intro)();
+  if(flash){
+    const t=el('div','toast'); t.style.justifyContent='center';
+    t.append(el('span',null,flash)); app.append(t);
+  }
   if(sheetName && SH[sheetName]){
     const wrap=el('div','sheet-wrap');
     const scrim=el('div','scrim'); scrim.addEventListener('click',closeSheet);
