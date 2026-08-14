@@ -214,8 +214,7 @@ const V={};
 
 V.intro=()=>screen({back:false,body:c=>{
   c.style.paddingTop='44px';
-  c.append(el('div','cap','Уход за близким'));
-  const h=el('h1','big','Давайте начнём'); h.style.marginTop='24px'; c.append(h);
+  const h=el('h1','big','Давайте начнём'); c.append(h);
   c.append(el('p','lead','Несколько вопросов о вашей ситуации — дальше подберём инструкции и план под неё. Две минуты.'));
 },actions:a=>{
   a.append(btn('Продолжить','btn btn-primary',()=>go('role')));
