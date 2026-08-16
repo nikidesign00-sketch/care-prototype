@@ -125,6 +125,34 @@ h1.big{font-size:28px;line-height:32px;max-width:12ch}
   background:var(--ink);color:#fff;font-size:14px;display:flex;gap:12px;align-items:center}
 .toast button{color:#fff;font-weight:600;text-decoration:underline}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+
+/* ---------- движение ---------- */
+@keyframes riseIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes dropIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{0%{opacity:0;transform:scale(.5)}60%{transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes toastUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes heroIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+
+.anim .content{animation:riseIn .34s var(--ease) both}
+.anim.back .content{animation:dropIn .3s var(--ease) both}
+.anim .back{animation:fadeIn .3s var(--ease) both}
+.anim .actions{animation:riseIn .38s var(--ease) both;animation-delay:.06s}
+.anim .opts > *{animation:riseIn .34s var(--ease) both}
+.anim .card > *{animation:fadeIn .4s var(--ease) both}
+.anim .hero{animation:heroIn .42s var(--ease) both;animation-delay:.04s}
+.cb .tick{display:block}
+.cb.pop .tick{animation:popIn .26s var(--ease) both}
+.scrim{animation:fadeIn .2s ease both}
+.sheet{animation:sheetUp .32s var(--ease) both}
+.toast{animation:toastUp .28s var(--ease) both}
+.chip,.opt,.btn,.row,.gh{transition:background-color .16s ease,color .16s ease,opacity .2s ease,transform .14s var(--ease)}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;
+    transition-duration:.01ms !important}
+}
+
 </style>
 </head>
 <body>
@@ -158,8 +186,9 @@ const REC={
 /* ---------- каркас ---------- */
 let stack=['intro'];
 const app=document.getElementById('app');
-const go=(v)=>{ log('go',v); stack.push(v); render(); };
-const back=()=>{ if(stack.length>1){ stack.pop(); render(); } };
+let dir='fwd', lastView=null, justToggled=null;
+const go=(v)=>{ log('go',v); dir='fwd'; stack.push(v); render(); };
+const back=()=>{ if(stack.length>1){ dir='back'; stack.pop(); render(); } };
 const now=()=>stack[stack.length-1];
 const el=(t,c,x)=>{const n=document.createElement(t); if(c)n.className=c; if(x!=null)n.textContent=x; return n;};
 // up=true — свёрнуто/развёрнуто, next=true — переход на другой экран
@@ -185,7 +214,8 @@ function opt(o,sel,fn){
 }
 function row(opts){
   const r=el(opts.tag||'button','row'+(opts.done?' done':'')); if(r.tagName==='BUTTON') r.type='button';
-  if(opts.check!==undefined){ const c=el('div','cb'+(opts.check?' on':''),opts.check?'✓':''); r.append(c); }
+  if(opts.check!==undefined){ const c=el('div','cb'+(opts.check?' on':''));
+    if(opts.check) c.append(el('span','tick','✓')); r.append(c); }
   if(opts.thumb){ r.append(el('div','thumb',opts.thumb)); }
   const c=el('div','c'); c.append(el('div','t',opts.t));
   if(opts.tagText||opts.h){
@@ -201,11 +231,17 @@ function row(opts){
   return r;
 }
 function screen(parts){
+  const changed = now()!==lastView; lastView=now();
+  app.className='shell'+(changed?' anim':'')+(changed&&dir==='back'?' back':'');
   app.innerHTML='';
   if(parts.back!==false) app.append(btn(parts.backLabel||'Назад','back',parts.onBack||back));
   const c=el('div','content'); parts.body(c); app.append(c);
   if(parts.actions){ const a=el('div','actions'); parts.actions(a); app.append(a); }
   if(parts.overlay) parts.overlay(app);
+  if(changed){
+    c.querySelectorAll('.opts > *').forEach((n,i)=>n.style.animationDelay=(60+i*38)+'ms');
+    c.querySelectorAll('.card > *').forEach((n,i)=>n.style.animationDelay=(80+i*30)+'ms');
+  }
   requestAnimationFrame(()=>{ c.dataset.more = (c.scrollHeight - c.clientHeight > 8) ? 'true':'false'; });
 }
 
@@ -496,7 +532,8 @@ V.plan=()=>screen({body:c=>{
     const all=list.length;
     const sec=el('div','sec');
     const gh=el('button','gh'); gh.type='button';
-    const cb=el('div','cb'+(done===all?' on':''), done===all?'✓':(done?'–':''));
+    const cb=el('div','cb'+(done===all?' on':''));
+    if(done===all) cb.append(el('span','tick','✓')); else if(done) cb.append(el('span','tick','–'));
     if(done&&done<all) cb.style.background='#17181c';
     gh.append(cb); gh.append(el('div','t',st.n)); gh.append(el('div','n',done+' из '+all));
     gh.addEventListener('click',()=>{ const v=!(done===all); list.forEach(t=>S.tasks[t.id]=v); log('stage',st.n+' '+v); render(); });
@@ -505,9 +542,11 @@ V.plan=()=>screen({body:c=>{
     list.forEach(t=>{
       // две отдельные цели: слева статус, остальная строка — правка
       const wrap=el('div','row'+(S.tasks[t.id]?' done':''));
-      const cb=el('button','cb'+(S.tasks[t.id]?' on':''),S.tasks[t.id]?'✓':'');
+      const cb=el('button','cb'+(S.tasks[t.id]?' on':'')+(justToggled===t.id?' pop':''));
       cb.type='button'; cb.setAttribute('aria-label','Отметить сделанным');
-      cb.addEventListener('click',()=>{ S.tasks[t.id]=!S.tasks[t.id]; log('task',t.id); render(); });
+      if(S.tasks[t.id]) cb.append(el('span','tick','✓'));
+      cb.addEventListener('click',()=>{ S.tasks[t.id]=!S.tasks[t.id];
+        justToggled=S.tasks[t.id]?t.id:null; log('task',t.id); render(); justToggled=null; });
       const body=el('button'); body.type='button';
       body.style.cssText='flex:1;display:flex;gap:12px;align-items:center;text-align:left;min-width:0';
       const cc=el('div','c'); cc.append(el('div','t',t.t)); cc.append(el('div','h',t.h));
@@ -727,7 +766,8 @@ SH.filters=(sh)=>{
     items.forEach(t=>{
       const on=S.filters[key].includes(t);
       const r=el('div','row');
-      const cb=el('button','cb'+(on?' on':''),on?'✓':''); cb.type='button';
+      const cb=el('button','cb'+(on?' on':'')); cb.type='button';
+      if(on) cb.append(el('span','tick','✓'));
       cb.addEventListener('click',()=>{
         S.filters[key].includes(t)?S.filters[key]=S.filters[key].filter(x=>x!==t):S.filters[key].push(t);
         log('filter',key+':'+t); render();
