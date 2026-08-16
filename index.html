@@ -135,13 +135,14 @@ h1.big{font-size:28px;line-height:32px;max-width:12ch}
 @keyframes toastUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes heroIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 
-.anim .content{animation:riseIn .34s var(--ease) both}
-.anim.back .content{animation:dropIn .3s var(--ease) both}
-.anim .back{animation:fadeIn .3s var(--ease) both}
-.anim .actions{animation:riseIn .38s var(--ease) both;animation-delay:.06s}
-.anim .opts > *{animation:riseIn .34s var(--ease) both}
-.anim .card > *{animation:fadeIn .4s var(--ease) both}
-.anim .hero{animation:heroIn .42s var(--ease) both;animation-delay:.04s}
+.anim .content{animation:riseIn .32s var(--ease) both}
+.anim .back{animation:fadeIn .28s var(--ease) both}
+.anim.fwd .actions{animation:riseIn .36s var(--ease) both;animation-delay:.05s}
+.anim.fwd .opts > *{animation:riseIn .32s var(--ease) both}
+.anim.fwd .card > *{animation:fadeIn .36s var(--ease) both}
+.anim.fwd .hero{animation:heroIn .4s var(--ease) both;animation-delay:.04s}
+.anim.back .content{animation:dropIn .26s var(--ease) both}
+.anim.back .actions,.anim.back .opts > *,.anim.back .card > *,.anim.back .hero{animation:none}
 .cb .tick{display:block}
 .cb.pop .tick{animation:popIn .26s var(--ease) both}
 .scrim{animation:fadeIn .2s ease both}
@@ -232,15 +233,15 @@ function row(opts){
 }
 function screen(parts){
   const changed = now()!==lastView; lastView=now();
-  app.className='shell'+(changed?' anim':'')+(changed&&dir==='back'?' back':'');
+  app.className='shell'+(changed?' anim '+(dir==='back'?'back':'fwd'):'');
   app.innerHTML='';
   if(parts.back!==false) app.append(btn(parts.backLabel||'Назад','back',parts.onBack||back));
   const c=el('div','content'); parts.body(c); app.append(c);
   if(parts.actions){ const a=el('div','actions'); parts.actions(a); app.append(a); }
   if(parts.overlay) parts.overlay(app);
-  if(changed){
-    c.querySelectorAll('.opts > *').forEach((n,i)=>n.style.animationDelay=(60+i*38)+'ms');
-    c.querySelectorAll('.card > *').forEach((n,i)=>n.style.animationDelay=(80+i*30)+'ms');
+  if(changed && dir==='fwd'){
+    c.querySelectorAll('.opts > *').forEach((n,i)=>{ if(i<8) n.style.animationDelay=(50+i*34)+'ms'; });
+    c.querySelectorAll('.card > *').forEach((n,i)=>{ if(i<8) n.style.animationDelay=(70+i*26)+'ms'; });
   }
   requestAnimationFrame(()=>{ c.dataset.more = (c.scrollHeight - c.clientHeight > 8) ? 'true':'false'; });
 }
