@@ -141,8 +141,8 @@ h1.big{font-size:28px;line-height:32px;max-width:12ch}
 .anim.fwd .opts > *{animation:riseIn .32s var(--ease) both}
 .anim.fwd .card > *{animation:fadeIn .36s var(--ease) both}
 .anim.fwd .hero{animation:heroIn .4s var(--ease) both;animation-delay:.04s}
-.anim.back .content{animation:dropIn .26s var(--ease) both}
-.anim.back .actions,.anim.back .opts > *,.anim.back .card > *,.anim.back .hero{animation:none}
+.anim.nav-back .content{animation:dropIn .26s var(--ease) both}
+.anim.nav-back .actions,.anim.nav-back .opts > *,.anim.nav-back .card > *,.anim.nav-back .hero{animation:none}
 .cb .tick{display:block}
 .cb.pop .tick{animation:popIn .26s var(--ease) both}
 .scrim{animation:fadeIn .2s ease both}
@@ -233,7 +233,7 @@ function row(opts){
 }
 function screen(parts){
   const changed = now()!==lastView; lastView=now();
-  app.className='shell'+(changed?' anim '+(dir==='back'?'back':'fwd'):'');
+  app.className='shell'+(changed?' anim '+(dir==='back'?'nav-back':'fwd'):'');
   app.innerHTML='';
   if(parts.back!==false) app.append(btn(parts.backLabel||'Назад','back',parts.onBack||back));
   const c=el('div','content'); parts.body(c); app.append(c);
