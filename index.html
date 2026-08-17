@@ -187,7 +187,7 @@ const REC={
 /* ---------- каркас ---------- */
 let stack=['intro'];
 const app=document.getElementById('app');
-let dir='fwd', lastView=null, justToggled=null;
+let dir='fwd', lastView=null, justToggled=null, revealField=false;
 const go=(v)=>{ log('go',v); dir='fwd'; stack.push(v); render(); };
 const back=()=>{ if(stack.length>1){ dir='back'; stack.pop(); render(); } };
 const now=()=>stack[stack.length-1];
@@ -233,6 +233,10 @@ function row(opts){
 }
 function screen(parts){
   const changed = now()!==lastView; lastView=now();
+  // экран перерисовывается целиком, поэтому запоминаем прокрутку,
+  // иначе любое изменение состояния выбрасывает человека наверх
+  const prev = app.querySelector('.content');
+  const keep = (!changed && prev) ? prev.scrollTop : 0;
   app.className='shell'+(changed?' anim '+(dir==='back'?'nav-back':'fwd'):'');
   app.innerHTML='';
   if(parts.back!==false) app.append(btn(parts.backLabel||'Назад','back',parts.onBack||back));
@@ -243,7 +247,20 @@ function screen(parts){
     c.querySelectorAll('.opts > *').forEach((n,i)=>{ if(i<8) n.style.animationDelay=(50+i*34)+'ms'; });
     c.querySelectorAll('.card > *').forEach((n,i)=>{ if(i<8) n.style.animationDelay=(70+i*26)+'ms'; });
   }
-  requestAnimationFrame(()=>{ c.dataset.more = (c.scrollHeight - c.clientHeight > 8) ? 'true':'false'; });
+  // срез снизу живёт только пока есть неувиденное: долистал до конца — пропал
+  const updateFade=()=>{
+    const rest = c.scrollHeight - c.clientHeight - c.scrollTop;
+    c.dataset.more = rest > 8 ? 'true' : 'false';
+  };
+  c.addEventListener('scroll',updateFade,{passive:true});
+  window.addEventListener('resize',updateFade);
+  if(keep) c.scrollTop=keep;
+  requestAnimationFrame(()=>{
+    updateFade();
+    // только что раскрытое поле подтягиваем в кадр
+    if(revealField){ const f=c.querySelector('.field'); revealField=false;
+      if(f) f.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+  });
 }
 
 /* ---------- экраны онбординга ---------- */
@@ -420,7 +437,8 @@ const CAUSES=[
 V.cause=()=>screen({body:c=>{
   c.append(el('h1',null,'Почему нужна помощь?'));
   const o=el('div','opts'); c.append(o);
-  CAUSES.forEach(([t])=>o.append(opt({t},S.cause===t,()=>{ S.cause=t; log('cause',t); render(); })));
+  CAUSES.forEach(([t])=>o.append(opt({t},S.cause===t,()=>{ const first=!S.cause; S.cause=t;
+    revealField=first; log('cause',t); render(); })));
   if(S.cause){
     // сначала короткий блок с датой, потом длинное поле — чтобы срез снизу
     // приходился на поле, а не на контрол
@@ -454,7 +472,7 @@ V.hard=()=>screen({body:c=>{
     log('hard',S.hard.join(', ')); render();
   })));
   o.append(opt({t:S.ownOpen?'Своя трудность':'+  Впишу свою трудность',add:true},false,()=>{
-    S.ownOpen=!S.ownOpen; log('hard','своё '+S.ownOpen); render();
+    S.ownOpen=!S.ownOpen; revealField=S.ownOpen; log('hard','своё '+S.ownOpen); render();
   }));
   if(S.ownOpen){
     const f=el('div','field'); f.style.marginTop='4px';
